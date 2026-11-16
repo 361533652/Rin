@@ -97,27 +97,47 @@ export async function readEntry(buf: ArrayBuffer, wanted: string): Promise<Uint8
 
     const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
     const reader = stream.getReader();
-    const chunks: Uint8Array[] = [];
+    // 中央目录给了尺寸就按它一次分配、原地写入：chunks 累积再拼接会让解压数据在内存里存两份，
+    // 大文档下这会在转码前后顶到 GB 级，是实际会卡住页面的开销。
+    // 声明尺寸为 0（data descriptor 写出的包）或中途发现偏小时，才退回 chunks 累积。
+    let out: Uint8Array | undefined = entry.uncompressedSize > 0 ? new Uint8Array(entry.uncompressedSize) : undefined;
+    let chunks: Uint8Array[] | undefined;
     let total = 0;
     try {
         for (;;) {
             const { done, value } = await reader.read();
             if (done || !value) break;
-            total += value.byteLength;
+            const next = total + value.byteLength;
             // 流式累计，超限立即终止，不等整个流解完
-            if (total > MAX_INFLATED_BYTES) throw new ConvertError('entry_too_large');
-            chunks.push(value);
+            if (next > MAX_INFLATED_BYTES) throw new ConvertError('entry_too_large');
+            if (out && next <= out.byteLength) {
+                out.set(value, total);
+            } else if (out) {
+                // 中央目录低报了尺寸：扩容一次，之后继续原地写
+                const grown = new Uint8Array(Math.min(MAX_INFLATED_BYTES, Math.max(next, out.byteLength * 2)));
+                grown.set(out.subarray(0, total), 0);
+                grown.set(value, total);
+                out = grown;
+            } else {
+                (chunks ??= []).push(value);
+            }
+            total = next;
         }
     } catch (e) {
         // 无论超限还是流损坏，都提前终止解压流，避免继续往内存里解
         void reader.cancel().catch(() => {});
         throw e instanceof ConvertError ? e : new ConvertError('decompress_failed');
     }
-    const out = new Uint8Array(total);
+
+    if (out) {
+        // 通常正好用完；声明尺寸偏大时裁掉尾部，避免把多分配的空字节传给后面的解码器
+        return total === out.byteLength ? out : out.subarray(0, total);
+    }
+    const joined = new Uint8Array(total);
     let offset = 0;
-    for (const chunk of chunks) {
-        out.set(chunk, offset);
+    for (const chunk of chunks ?? []) {
+        joined.set(chunk, offset);
         offset += chunk.byteLength;
     }
-    return out;
+    return joined;
 }
