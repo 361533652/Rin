@@ -352,5 +352,21 @@
   "doc_convert.failed": "轉換失敗",
   "doc_convert.download": "下載 .txt",
   "doc_convert.reset": "清空",
-  "doc_convert.legacy_doc": "這是舊版 .doc 檔案，請先用 Word 開啟並另存為 .docx"
+  "doc_convert.legacy_doc": "這是舊版 .doc 檔案，請先用 Word 開啟並另存為 .docx",
+  "doc_convert.format.docx": "Word 文件（.docx）",
+  "doc_convert.summary": "{{format}} · {{paras}} 段 · {{chars}} 字元",
+  "doc_convert.copy_failed": "複製失敗，請在文字框裡手動全選複製",
+  "doc_convert.error.not_zip": "檔案不是有效的 .docx（ZIP 結構無效），可能已損壞或是改了副檔名",
+  "doc_convert.error.truncated": "檔案不完整或已損壞，無法讀取",
+  "doc_convert.error.local_header": "檔案內部結構損壞，無法讀取",
+  "doc_convert.error.unsupported_method": "這個 .docx 用了不支援的壓縮方式，請用 Word 重新另存為 .docx",
+  "doc_convert.error.browser_unsupported": "目前瀏覽器版本過舊，無法解壓 .docx，請升級或換用較新的瀏覽器",
+  "doc_convert.error.decompress_failed": "解壓失敗，檔案可能已損壞",
+  "doc_convert.error.file_too_large": "檔案太大（超過 64 MB），無法在瀏覽器裡轉換",
+  "doc_convert.error.entry_too_large": "文件正文解壓後過大（超過 64 MB），無法在瀏覽器裡轉換",
+  "doc_convert.error.read_failed": "無法讀取這個檔案，它可能已損壞",
+  "doc_convert.error.no_body_part": "這個檔案裡找不到正文，可能不是 Word 文件，或者已經損壞",
+  "doc_convert.error.xml_parse": "正文 XML 解析失敗，檔案可能已損壞",
+  "doc_convert.error.no_body": "文件裡沒有正文段落",
+  "doc_convert.error.empty_text": "這個文件裡沒有可擷取的文字（可能全是圖片或掃描件）"
 }

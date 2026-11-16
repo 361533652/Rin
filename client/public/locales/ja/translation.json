@@ -352,5 +352,21 @@
   "doc_convert.failed": "変換に失敗しました",
   "doc_convert.download": ".txt を保存",
   "doc_convert.reset": "クリア",
-  "doc_convert.legacy_doc": "旧形式の .doc です。Word で開いて .docx として保存し直してください"
+  "doc_convert.legacy_doc": "旧形式の .doc です。Word で開いて .docx として保存し直してください",
+  "doc_convert.format.docx": "Word 文書（.docx）",
+  "doc_convert.summary": "{{format}} · {{paras}} 段落 · {{chars}} 文字",
+  "doc_convert.copy_failed": "コピーに失敗しました。テキストを手動で選択してコピーしてください",
+  "doc_convert.error.not_zip": "有効な .docx ではありません（ZIP 構造が無効）。破損しているか、拡張子が変更された可能性があります",
+  "doc_convert.error.truncated": "ファイルが不完全か破損しています",
+  "doc_convert.error.local_header": "ファイルの内部構造が破損しています",
+  "doc_convert.error.unsupported_method": "この .docx は未対応の圧縮方式を使用しています。Word で .docx として保存し直してください",
+  "doc_convert.error.browser_unsupported": "お使いのブラウザは古すぎて .docx を解凍できません。更新するか新しいブラウザをご利用ください",
+  "doc_convert.error.decompress_failed": "解凍に失敗しました。ファイルが破損している可能性があります",
+  "doc_convert.error.file_too_large": "ファイルが大きすぎます（64 MB 超）。ブラウザでは変換できません",
+  "doc_convert.error.entry_too_large": "本文が解凍後に大きすぎます（64 MB 超）。ブラウザでは変換できません",
+  "doc_convert.error.read_failed": "このファイルを読み込めませんでした。破損している可能性があります",
+  "doc_convert.error.no_body_part": "本文が見つかりません。Word 文書ではないか、破損している可能性があります",
+  "doc_convert.error.xml_parse": "本文 XML の解析に失敗しました。ファイルが破損している可能性があります",
+  "doc_convert.error.no_body": "文書に本文の段落がありません",
+  "doc_convert.error.empty_text": "この文書には抽出できるテキストがありません（画像やスキャンのみの可能性があります）"
 }

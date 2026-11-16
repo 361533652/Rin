@@ -352,5 +352,21 @@
   "doc_convert.failed": "Conversion failed",
   "doc_convert.download": "Download .txt",
   "doc_convert.reset": "Clear",
-  "doc_convert.legacy_doc": "This is a legacy .doc file — open it in Word and save as .docx first"
+  "doc_convert.legacy_doc": "This is a legacy .doc file — open it in Word and save as .docx first",
+  "doc_convert.format.docx": "Word document (.docx)",
+  "doc_convert.summary": "{{format}} · {{paras}} paragraphs · {{chars}} characters",
+  "doc_convert.copy_failed": "Copy failed — select the text manually and copy it",
+  "doc_convert.error.not_zip": "Not a valid .docx (invalid ZIP structure) — the file may be corrupted or renamed",
+  "doc_convert.error.truncated": "The file is incomplete or corrupted",
+  "doc_convert.error.local_header": "The file's internal structure is corrupted",
+  "doc_convert.error.unsupported_method": "This .docx uses an unsupported compression method — re-save it as .docx in Word",
+  "doc_convert.error.browser_unsupported": "This browser is too old to unzip .docx files — please update or switch to a newer browser",
+  "doc_convert.error.decompress_failed": "Decompression failed — the file may be corrupted",
+  "doc_convert.error.file_too_large": "File is too large (over 64 MB) to convert in the browser",
+  "doc_convert.error.entry_too_large": "The document body is too large after decompression (over 64 MB) to convert in the browser",
+  "doc_convert.error.read_failed": "Could not read this file — it may be corrupted",
+  "doc_convert.error.no_body_part": "No document body found — this may not be a Word file, or it is corrupted",
+  "doc_convert.error.xml_parse": "Failed to parse the document XML — the file may be corrupted",
+  "doc_convert.error.no_body": "The document has no body paragraphs",
+  "doc_convert.error.empty_text": "No extractable text in this document (it may be images or scans only)"
 }

@@ -16,7 +16,7 @@ export const converters: Converter[] = [
         id: 'docx',
         extensions: ['docx'],
         accept: '.docx',
-        label: 'Word 文档（.docx）',
+        label: 'doc_convert.format.docx',
         convert: docxToText,
     },
 ];
@@ -26,6 +26,8 @@ export const allExtensions = converters.flatMap(c => c.extensions);
 
 /** 按扩展名挑转换器；不支持时返回 undefined */
 export function pickConverter(fileName: string): Converter | undefined {
+    // 无扩展名的文件名（如 "docx"）不算命中，避免误进转换流程
+    if (!fileName.includes('.')) return undefined;
     const ext = fileName.toLowerCase().split('.').pop();
     if (!ext) return undefined;
     return converters.find(c => c.extensions.includes(ext));

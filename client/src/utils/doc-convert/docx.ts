@@ -10,6 +10,9 @@ import { readEntry } from './zip';
 
 const DOC_PART = 'word/document.xml';
 
+/** 输入文件上限（64MB）：转换全在浏览器内存里做，过大的压缩包直接拒绝 */
+const MAX_FILE_BYTES = 64 * 1024 * 1024;
+
 /** 收集段落可见文字时的临时缓冲 */
 type Sink = { text: string };
 
@@ -20,6 +23,12 @@ function isEl(n: Node): n is Element {
 // 用 childNodes 而不是 children：XML 文档里前者的类型更可靠
 function children(el: Element): Element[] {
     return Array.prototype.slice.call(el.childNodes).filter(isEl) as Element[];
+}
+
+/** mc:AlternateContent 的 Choice/Fallback 是同一内容的两份呈现，只取一份，避免文字重复 */
+function alternateBranch(el: Element): Element | undefined {
+    const branches = children(el);
+    return branches.find(b => b.localName === 'Choice') ?? branches.find(b => b.localName === 'Fallback');
 }
 
 /**
@@ -48,7 +57,14 @@ function inlineText(el: Element, sink: Sink): void {
             case 'pPr':
             case 'rPr':
                 break;
-            // 图片、脚注引用等没有文字，但仍可能有 altText / 域结果，下钻即可
+            // Choice/Fallback 是同一内容的两份呈现，只取一份
+            case 'AlternateContent': {
+                const branch = alternateBranch(child);
+                if (branch) inlineText(branch, sink);
+                break;
+            }
+            // 图片、脚注引用等本身没有文字（alt 文本在 wp:docPr 的 descr 等属性上，不会提取），
+            // 域结果等内联内容继续下钻
             default:
                 inlineText(child, sink);
         }
@@ -62,14 +78,24 @@ function paragraphText(p: Element): string {
     return sink.text.replace(/[ \t]+$/gm, '');
 }
 
+/** 行/单元格级的内容控件（sdt/sdtContent）和 customXml 会在 tr/tc 外包一层，先解包再收集 */
+function unwrapBlocks(el: Element, localName: 'tr' | 'tc'): Element[] {
+    const out: Element[] = [];
+    for (const child of children(el)) {
+        if (child.localName === localName) out.push(child);
+        else if (child.localName === 'sdt' || child.localName === 'sdtContent' || child.localName === 'customXml') {
+            out.push(...unwrapBlocks(child, localName));
+        }
+    }
+    return out;
+}
+
 /** 单张表的文字：行内单元格用 tab 分隔，行与行用换行 */
 function tableText(tbl: Element): string {
     const rows: string[] = [];
-    for (const tr of children(tbl)) {
-        if (tr.localName !== 'tr') continue;
+    for (const tr of unwrapBlocks(tbl, 'tr')) {
         const cells: string[] = [];
-        for (const tc of children(tr)) {
-            if (tc.localName !== 'tc') continue;
+        for (const tc of unwrapBlocks(tr, 'tc')) {
             const cellParas: string[] = [];
             collectBlocks(tc, cellParas);
             cells.push(cellParas.join(' ').trim());
@@ -100,6 +126,12 @@ function collectBlocks(el: Element, out: string[]): void {
             case 'tcPr':
             case 'rPr':
                 break;
+            // Choice/Fallback 是同一内容的两份呈现，只取一份
+            case 'AlternateContent': {
+                const branch = alternateBranch(child);
+                if (branch) collectBlocks(branch, out);
+                break;
+            }
             default:
                 collectBlocks(child, out);
         }
@@ -116,38 +148,41 @@ function normalize(text: string): string {
 }
 
 export async function docxToText(file: File): Promise<ConvertResult> {
-    const buf = await file.arrayBuffer();
+    if (file.size > MAX_FILE_BYTES) throw new ConvertError('file_too_large');
 
     let xmlBytes: Uint8Array | undefined;
     try {
+        const buf = await file.arrayBuffer();
         xmlBytes = await readEntry(buf, DOC_PART);
     } catch (e) {
-        throw new ConvertError(e instanceof Error ? e.message : '无法读取 docx 内容');
+        // ConvertError 已带错误码，原样透传；其余异常（文件读取失败等）兜底为通用损坏提示
+        throw e instanceof ConvertError ? e : new ConvertError('read_failed');
     }
 
     if (!xmlBytes) {
-        throw new ConvertError('这个文件里找不到正文，可能不是 Word 文档，或者已经损坏');
+        throw new ConvertError('no_body_part');
     }
 
     const xml = new TextDecoder('utf-8').decode(xmlBytes);
     const doc = new DOMParser().parseFromString(xml, 'application/xml');
     if (doc.getElementsByTagName('parsererror').length > 0) {
-        throw new ConvertError('正文 XML 解析失败，文件可能已损坏');
+        throw new ConvertError('xml_parse');
     }
 
     const body = doc.documentElement.localName === 'body'
         ? doc.documentElement
         : Array.from(doc.documentElement.getElementsByTagName('*')).find(e => e.localName === 'body');
-    if (!body) throw new ConvertError('文档里没有正文段落');
+    if (!body) throw new ConvertError('no_body');
 
     const blocks: string[] = [];
     collectBlocks(body, blocks);
 
     const text = normalize(blocks.join('\n\n'));
     if (!text) {
-        throw new ConvertError('这个文档里没有可提取的文字（可能全是图片或扫描件）');
+        throw new ConvertError('empty_text');
     }
 
     const paras = blocks.filter(b => b.trim().length > 0).length;
-    return { text, summary: `DOCX · ${paras} 段 · ${text.length} 字符` };
+    // 字符数按 Unicode 码点计，emoji 之类不会被算成两个
+    return { text, format: 'DOCX', paragraphs: paras, characters: Array.from(text).length };
 }

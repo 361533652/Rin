@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Helmet } from "react-helmet";
 import { useTranslation } from "react-i18next";
 import { siteName } from "../utils/constants";
-import { allExtensions, converters, pickConverter, type ConvertResult } from "../utils/doc-convert";
+import { allExtensions, converters, pickConverter, ConvertError, type ConvertResult } from "../utils/doc-convert";
 
 export function DocConvertPage() {
   const { t } = useTranslation();
@@ -12,8 +12,11 @@ export function DocConvertPage() {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  // 转换请求序号：只接受最新一次请求的结果，过期异步结果直接丢弃
+  const requestSeq = useRef(0);
 
   async function handleFile(file: File) {
+    const seq = ++requestSeq.current;
     setError("");
     setResult(null);
     setCopied(false);
@@ -29,31 +32,52 @@ export function DocConvertPage() {
           ? t("doc_convert.legacy_doc")
           : t("doc_convert.unsupported", { formats: exts }),
       );
+      setWorking(false);
       return;
     }
 
     setWorking(true);
     try {
       const res = await converter.convert(file);
+      if (seq !== requestSeq.current) return; // 已有更新的请求，丢弃过期结果
       setResult(res);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("doc_convert.failed"));
+      if (seq !== requestSeq.current) return;
+      setError(e instanceof ConvertError ? t(`doc_convert.error.${e.code}`) : t("doc_convert.failed"));
     } finally {
-      setWorking(false);
+      if (seq === requestSeq.current) setWorking(false);
     }
   }
 
   function handleDrop(e: React.DragEvent) {
     e.preventDefault();
+    if (working) return; // 转换中不接受新文件，避免并发竞态
     const file = e.dataTransfer.files[0];
     if (file) void handleFile(file);
   }
 
   async function copy() {
     if (!result) return;
-    await navigator.clipboard.writeText(result.text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(result.text);
+      } else {
+        // 非安全上下文（如 http 局域网访问）没有 clipboard API，降级 execCommand
+        const ta = document.createElement("textarea");
+        ta.value = result.text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        if (!ok) throw new Error("execCommand copy failed");
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setError(t("doc_convert.copy_failed"));
+    }
   }
 
   function download() {
@@ -65,7 +89,8 @@ export function DocConvertPage() {
     a.href = url;
     a.download = `${stem}.txt`;
     a.click();
-    URL.revokeObjectURL(url);
+    // 延迟释放：部分浏览器（如 Safari）异步取 blob，立即 revoke 可能导致下载失败
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function reset() {
@@ -95,7 +120,7 @@ export function DocConvertPage() {
 
         <div
           className="wauto w-full border-2 border-dashed border-[var(--border)] rounded-lg p-8 text-center hover:border-[var(--primary)] transition-colors cursor-pointer"
-          onClick={() => inputRef.current?.click()}
+          onClick={() => { if (!working) inputRef.current?.click(); }}
           onDragOver={(e) => e.preventDefault()}
           onDragEnter={(e) => e.preventDefault()}
           onDrop={handleDrop}
@@ -105,8 +130,10 @@ export function DocConvertPage() {
             type="file"
             accept={converters.map(c => c.accept).join(",")}
             className="hidden"
+            disabled={working}
             onChange={(e) => {
               const file = e.target.files?.[0];
+              e.target.value = ""; // 选完即清空，允许重复选择同一文件
               if (file) void handleFile(file);
             }}
           />
@@ -120,7 +147,7 @@ export function DocConvertPage() {
               <i className="ri-file-text-line text-4xl c-text-faint" />
               <p className="c-text-body">{t("doc_convert.click")}</p>
               <p className="text-xs c-text-faint">
-                {t("doc_convert.accept", { formats: converters.map(c => c.label).join("、") })}
+                {t("doc_convert.accept", { formats: converters.map(c => t(c.label)).join("、") })}
               </p>
             </div>
           )}
@@ -138,7 +165,7 @@ export function DocConvertPage() {
             <div className="flex flex-row items-center justify-between gap-3 mb-2 flex-wrap">
               <div className="min-w-0">
                 <p className="text-sm c-text-body truncate">{fileName}</p>
-                {result.summary && <p className="text-xs c-text-faint mt-0.5">{result.summary}</p>}
+                <p className="text-xs c-text-faint mt-0.5">{t("doc_convert.summary", { format: result.format, paras: result.paragraphs, chars: result.characters })}</p>
               </div>
               <div className="flex flex-row items-center gap-2 shrink-0">
                 <button
