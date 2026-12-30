@@ -5,6 +5,7 @@ import { headersWithAuth } from "../utils/auth";
 import { siteName } from "../utils/constants";
 import { ProfileContext } from "../state/profile";
 import { useLoginModal } from "../hooks/useLoginModal";
+import { sha256File } from "../utils/sha256";
 
 const PART_SIZE = 50 * 1024 * 1024; // 分片大小，与后端一致
 const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024; // 单文件 5GB
@@ -55,9 +56,13 @@ export function FileBedPage() {
     let uploadId = "";
     let key = "";
     try {
+      // 先算内容哈希，服务端据此去重
+      const sha256 = await sha256File(file);
+
       // 1. initiate multipart upload
       const initForm = new FormData();
       initForm.append("key", file.name);
+      initForm.append("sha256", sha256);
       const initRes = await fetch(`${process.env.API_URL}/storage/files/multipart`, {
         method: "POST",
         headers: headersWithAuth(),
@@ -65,7 +70,12 @@ export function FileBedPage() {
       });
       const initText = await initRes.text();
       if (!initRes.ok) throw new Error(initText || t("upload.failed"));
-      ({ uploadId, key } = JSON.parse(initText));
+      const init = JSON.parse(initText);
+      if (init.exists) {
+        patch(id, { status: "done", progress: 100, url: init.url });
+        return;
+      }
+      ({ uploadId, key } = init);
 
       // 2. upload parts sequentially
       const parts: { partNumber: number; etag: string; size: number }[] = [];

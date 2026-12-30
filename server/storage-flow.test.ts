@@ -2,11 +2,19 @@ import { describe, expect, it, mock } from 'bun:test';
 import 'reflect-metadata';
 
 const sent: any[] = [];
+let headExists = false;
 mock.module('./src/utils/s3.ts', () => ({
     createS3Client: () => ({
         send: async (cmd: any) => {
             const name = cmd.constructor?.name;
             sent.push({ name, key: cmd.input?.Key, uploadId: cmd.input?.UploadId, part: cmd.input?.PartNumber });
+            if (name === 'HeadObjectCommand') {
+                if (headExists) return { ContentLength: 1 };
+                const err: any = new Error('NotFound');
+                err.name = 'NotFound';
+                err.$metadata = { httpStatusCode: 404 };
+                throw err;
+            }
             if (name === 'CreateMultipartUploadCommand') return { UploadId: 'R2-REAL-UPLOAD-ID' };
             if (name === 'UploadPartCommand') return { ETag: '"etag-abc"' };
             return { Location: 'http://localhost/x' };
@@ -75,5 +83,43 @@ describe('multipart upload flow', () => {
         const completes = sent.filter(s => s.name === 'CompleteMultipartUploadCommand');
         expect(completes[0].uploadId).toBe('R2-REAL-UPLOAD-ID');
         expect(completes[0].key).toBe(init.key);
+    });
+
+    it('uses client sha256 as folder and returns uploadId when object is missing', async () => {
+        headExists = false;
+        const hash = 'a'.repeat(64);
+        const f = new FormData();
+        f.append('key', 'report.pdf');
+        f.append('sha256', hash);
+        const r = await server.handle(new Request(`${B}/storage/files/multipart`, { method: 'POST', headers: AUTH, body: f }));
+        expect(r.status).toBe(200);
+        const init = JSON.parse(await r.text());
+        expect(init.exists).toBeUndefined();
+        expect(init.uploadId).toBe('R2-REAL-UPLOAD-ID');
+        expect(init.key).toBe(`files/${hash}/report.pdf`);
+    });
+
+    it('short-circuits to existing url when sha256 object is already stored', async () => {
+        headExists = true;
+        const hash = 'b'.repeat(64);
+        const before = sent.filter(s => s.name === 'CreateMultipartUploadCommand').length;
+        const f = new FormData();
+        f.append('key', 'report.pdf');
+        f.append('sha256', hash);
+        const r = await server.handle(new Request(`${B}/storage/files/multipart`, { method: 'POST', headers: AUTH, body: f }));
+        expect(r.status).toBe(200);
+        const init = JSON.parse(await r.text());
+        expect(init).toEqual({ exists: true, url: `http://file.local/files/${hash}/report.pdf` });
+        expect(sent.filter(s => s.name === 'CreateMultipartUploadCommand').length).toBe(before);
+        headExists = false;
+    });
+
+    it('rejects malformed sha256', async () => {
+        const f = new FormData();
+        f.append('key', 'report.pdf');
+        f.append('sha256', 'not-a-hash');
+        const r = await server.handle(new Request(`${B}/storage/files/multipart`, { method: 'POST', headers: AUTH, body: f }));
+        expect(r.status).toBe(400);
+        expect(await r.text()).toBe('Invalid sha256');
     });
 });

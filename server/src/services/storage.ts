@@ -2,6 +2,7 @@ import {
     AbortMultipartUploadCommand,
     CompleteMultipartUploadCommand,
     CreateMultipartUploadCommand,
+    HeadObjectCommand,
     PutObjectCommand,
     UploadPartCommand,
 } from "@aws-sdk/client-s3";
@@ -16,6 +17,18 @@ function buf2hex(buffer: ArrayBuffer) {
     return [...new Uint8Array(buffer)]
         .map(x => x.toString(16).padStart(2, '0'))
         .join('');
+}
+
+const SHA256_RE = /^[0-9a-f]{64}$/;
+
+// 对象已存在则命中（内容寻址去重），404/网络错误一律按不存在处理，交给后续上传报错
+async function objectExists(s3: ReturnType<typeof createS3Client>, bucket: string, key: string): Promise<boolean> {
+    try {
+        await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+        return true;
+    } catch {
+        return false;
+    }
 }
 
 // ---- File bed (通用文件托管) constants & helpers ----
@@ -109,15 +122,17 @@ export function StorageService() {
                     if (!uid) { set.status = 401; return 'Unauthorized' }
                     const suffix = key.includes(".") ? key.split('.').pop() : "";
                     const hashArray = await crypto.subtle.digest(
-                        { name: 'SHA-1' },
+                        { name: 'SHA-256' },
                         await file.arrayBuffer()
                     );
                     const hash = buf2hex(hashArray)
                     const hashkey = path.join(imgFolder, hash + "." + suffix);
+                    const url = `${imgAccessHost}/${hashkey}`
+                    if (await objectExists(s3, imgBucket, hashkey)) return url
                     try {
                         const response = await s3.send(new PutObjectCommand({ Bucket: imgBucket, Key: hashkey, Body: file, ContentType: file.type }))
                         console.info(response);
-                        return `${imgAccessHost}/${hashkey}`
+                        return url
                     } catch (e: any) {
                         set.status = 400;
                         return s3Err(e)
@@ -135,15 +150,17 @@ export function StorageService() {
                     if (!uid) { set.status = 401; return 'Unauthorized' }
                     const suffix = key.includes(".") ? key.split('.').pop() : "";
                     const hashArray = await crypto.subtle.digest(
-                        { name: 'SHA-1' },
+                        { name: 'SHA-256' },
                         await file.arrayBuffer()
                     );
                     const hash = buf2hex(hashArray)
                     const hashkey = path.join(imgFolder, 'img-bed', hash + "." + suffix);
+                    const url = `${imgAccessHost}/${hashkey}`
+                    if (await objectExists(s3, imgBucket, hashkey)) return url
                     try {
                         const response = await s3.send(new PutObjectCommand({ Bucket: imgBucket, Key: hashkey, Body: file, ContentType: file.type }))
                         console.info(response);
-                        return `${imgAccessHost}/${hashkey}`
+                        return url
                     } catch (e: any) {
                         set.status = 400;
                         return s3Err(e)
@@ -159,12 +176,17 @@ export function StorageService() {
                     if (err) return err
                     if (!fileBucket) { set.status = 500; return 'FILE_BUCKET is not defined' }
                     if (!uid) { set.status = 401; return 'Unauthorized' }
-                    // folderId 只用于对象键的唯一目录；
-                    // 真正的 uploadId 必须用 R2 在 CreateMultipartUpload 返回的 UploadId，
-                    // 否则后续 UploadPart/Complete 会报 NoSuchUpload
-                    const folderId = crypto.randomUUID()
+                    // 客户端提供内容 sha256 时用它做目录键，命中已有对象直接返回链接，跳过上传
+                    const sha256 = body.sha256?.toLowerCase()
+                    if (sha256 !== undefined && !SHA256_RE.test(sha256)) {
+                        set.status = 400; return 'Invalid sha256'
+                    }
+                    const folderId = sha256 || crypto.randomUUID()
                     const name = sanitizeFilename(body.key)
                     const key = `${filePrefix}${folderId}/${name}`
+                    if (sha256 && await objectExists(s3, fileBucket, key)) {
+                        return { exists: true, url: `${fileAccessHost}/${key}` }
+                    }
                     try {
                         const response = await s3.send(new CreateMultipartUploadCommand({
                             Bucket: fileBucket,
@@ -180,7 +202,7 @@ export function StorageService() {
                         return s3Err(e)
                     }
                 }, {
-                    body: t.Object({ key: t.String() })
+                    body: t.Object({ key: t.String(), sha256: t.Optional(t.String()) })
                 })
                 .put('/files/multipart/:uploadId/:partNumber', async ({ uid, set, params, body }) => {
                     if (!uid) { set.status = 401; return 'Unauthorized' }
