@@ -103,6 +103,7 @@
     "search_hint": "別のキーワードで試してみましょう"
   },
   "error": {
+    "hint": "このページは移動または削除されたか、リンクが間違っている可能性があります。",
     "api_url": "Pages 環境変数のAPI_URLはWorkerアドレスである必要があります。Pages環境変数のAPI_URLが正しいか確認してください。",
     "api_url_slash": "Pages 環境変数のAPI_URLはWorkerアドレスである必要があります。Pages環境変数のAPI_URLが正しいか、またAPI_URLの末尾にスラッシュ（/）がないか確認してください。",
     "github_callback": "GitHub OAuthコールバックURLは`https://<Workerアドレス>/user/github/callback`である必要があります。GitHub OAuthコールバックURLが正しいか確認してください。",
@@ -368,5 +369,11 @@
   "doc_convert.error.no_body_part": "本文が見つかりません。Word 文書ではないか、破損している可能性があります",
   "doc_convert.error.xml_parse": "本文 XML の解析に失敗しました。ファイルが破損している可能性があります",
   "doc_convert.error.no_body": "文書に本文の段落がありません",
-  "doc_convert.error.empty_text": "この文書には抽出できるテキストがありません（画像やスキャンのみの可能性があります）"
+  "doc_convert.error.empty_text": "この文書には抽出できるテキストがありません（画像やスキャンのみの可能性があります）",
+  "theme": {
+    "title": "テーマ",
+    "light": "ライト",
+    "dark": "ダーク",
+    "system": "システム"
+  }
 }

@@ -103,6 +103,7 @@
     "search_hint": "Try a different keyword?"
   },
   "error": {
+    "hint": "This page may have been moved or deleted, or the link may be incorrect.",
     "api_url": "API_URL in Pages environment variables should be the Worker address. Please check if API_URL in Pages environment variables is correct.",
     "api_url_slash": "API_URL in Pages environment variables should be the Worker address. Please check if API_URL in Pages environment variables is correct and ensure API_URL does not end with a slash (/).",
     "github_callback": "GitHub OAuth callback URL should be `https://<Worker address>/user/github/callback`. Please check if the GitHub OAuth callback URL is correct.",
@@ -368,5 +369,11 @@
   "doc_convert.error.no_body_part": "No document body found — this may not be a Word file, or it is corrupted",
   "doc_convert.error.xml_parse": "Failed to parse the document XML — the file may be corrupted",
   "doc_convert.error.no_body": "The document has no body paragraphs",
-  "doc_convert.error.empty_text": "No extractable text in this document (it may be images or scans only)"
+  "doc_convert.error.empty_text": "No extractable text in this document (it may be images or scans only)",
+  "theme": {
+    "title": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  }
 }

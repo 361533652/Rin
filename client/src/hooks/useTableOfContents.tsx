@@ -89,7 +89,7 @@ const useTableOfContents = (selector: string) => {
         // 没有标题时不要渲染整个目录面板：/about 这类无标题页面本来就会显示「目录为空」，
         // 白白占掉右侧一整条，还挤压正文。
         hasTOC: tableOfContents.length > 0,
-        TOC: () => (<div className='flex h-full min-h-0 flex-col rounded-xl c-border backdrop-blur-md py-4 px-4 c-text-main' style={{ background: 'rgba(255,253,248,0.65)' }}>
+        TOC: () => (<div className='flex h-full min-h-0 flex-col rounded-xl c-border backdrop-blur-md py-4 px-4 c-text-main' style={{ background: 'var(--bg-glass)' }}>
             <h2 className="text-sm font-semibold mb-2 c-text-muted tracking-wide">{t("index.title")}</h2>
             {/* 高度交给外层 aside 的 flex 布局分配，避免与右下悬浮按钮（TOP + 音乐）重叠 */}
             <ul className="min-h-0 flex-1 overflow-auto" style={{ scrollbarWidth: "none" }}>

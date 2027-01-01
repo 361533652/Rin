@@ -89,7 +89,7 @@ export function ImageBedPage() {
             accept="image/*"
             multiple
             className="hidden"
-            onChange={(e) => { Array.from(e.target.files || []).forEach(upload); }}
+            onChange={(e) => { Array.from(e.target.files || []).forEach(upload); e.target.value = ""; }}
           />
           {uploading ? (
             <div className="flex flex-col items-center gap-2">

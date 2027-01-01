@@ -135,7 +135,7 @@ export function Markdown({ content }: { content: string }) {
               <div className="relative group my-4 rounded-[10px] c-border c-bg-code overflow-hidden">
                 <SyntaxHighlighter
                   PreTag="div"
-                  className="!bg-[#F8F6F2] !m-0 !p-4"
+                  className="!bg-[var(--bg-code)] !m-0 !p-4"
                   language={language}
                   style={
                     colorMode === "dark"

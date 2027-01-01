@@ -12,6 +12,7 @@ import { Input } from "./input";
 import { Padding } from "./padding";
 import { ClientConfigContext } from "../state/config";
 import { Weather } from "./weather";
+import { cycleColorModePreference, getColorModePreference, type ColorModePreference } from "../utils/darkModeUtils";
 
 
 export function Header({ children }: { children?: React.ReactNode }) {
@@ -20,51 +21,52 @@ export function Header({ children }: { children?: React.ReactNode }) {
 
     return useMemo(() => (
         <>
-            <div className="fixed top-0 left-0 right-0 z-40 h-16 backdrop-blur-md border-b c-border dark:bg-neutral-900/80 dark:border-neutral-800" style={{ background: 'rgba(247,243,234,0.85)' }}>
+            <div className="fixed top-0 left-0 right-0 z-40 h-16 backdrop-blur-md border-b c-border bg-[var(--header-bg)]">
                 <div className="w-screen">
                     <Padding className="mt-2 mb-2" fullWidth={true}>
-                        <div className="w-full flex flex-col sm:flex-row justify-between items-center gap-4">
+                        <div className="w-full flex flex-col md:flex-row justify-between items-center gap-2 md:gap-4">
                             {/* Logo 部分 - 大屏幕显示完整信息，小屏幕显示头像和菜单按钮 */}
-                            <div className="w-full sm:w-auto flex justify-between items-center sm:justify-start">
+                            <div className="w-full md:w-auto flex justify-between items-center md:justify-start min-w-0">
                                 <Link aria-label={t('article.title')} href="/blog"
-                                    className="flex items-center ml-4 lg:ml-6">
+                                    className="flex items-center ml-4 lg:ml-4 xl:ml-6 min-w-0">
                                     <img src={process.env.AVATAR} alt="Avatar" className="w-9 h-9 rounded-full" />
-                                    <div className="hidden sm:flex flex-col justify-center items-start ml-2">
-                                        <p className="text-base font-semibold c-text-main dark:text-white">
+                                    <div className="hidden md:flex flex-col justify-center items-start ml-2 min-w-0">
+                                        <p className="text-base font-semibold c-text-main dark:text-white whitespace-nowrap">
                                             {process.env.NAME}
                                         </p>
-                                        <p className="text-xs c-text-muted">
+                                        <p className="hidden 2xl:block text-xs c-text-muted whitespace-nowrap">
                                             {process.env.DESCRIPTION}
                                         </p>
                                     </div>
                                 </Link>
                                 
                                 {/* 移动端菜单按钮 - 显示在头像右侧 */}
-                                <div className="sm:hidden flex items-center mr-4">
+                                <div className="md:hidden flex items-center mr-4">
                                     <Menu />
                                 </div>
                             </div>
                             
                             {/* 导航菜单 - 大屏幕居中，小屏幕隐藏 */}
-                            <div className="hidden sm:flex sm:w-auto justify-center flex-1">
-                                <div className="flex flex-row items-center gap-2 mx-4 lg:mx-8">
+                            <div className="hidden md:flex md:w-auto justify-center flex-1 min-w-0">
+                                <div className="flex flex-row items-center gap-0.5 xl:gap-1 mx-2 lg:mx-4 whitespace-nowrap">
                                     <NavBar menu={false} />
                                     {children}
                                 </div>
                             </div>
                             
                             {/* 右侧功能按钮 - 大屏幕显示，小屏幕在菜单中 */}
-                            <div className="hidden sm:flex flex-row items-center space-x-4 mr-4 lg:mr-6">
+                            <div className="hidden md:flex flex-row items-center space-x-3 mr-4 lg:mr-6 shrink-0">
                                 <Weather />
                                 <SearchButton />
                                 <LanguageSwitch />
+                                <ThemeSwitch />
                                 <UserAvatar profile={profile} />
                             </div>
                         </div>
                     </Padding>
                 </div>
             </div>
-            <div className="h-16 sm:h-20"></div>
+            <div className="h-16"></div>
         </>
     ), [profile, children, t])
 }
@@ -81,7 +83,7 @@ function NavItem({ menu, title, selected, href, when = true, onClick }: {
         <>
             {when &&
                 <Link href={href}
-                    className={`${menu ? "" : "hidden"} md:block cursor-pointer duration-200 px-3 py-1.5 rounded-xl text-sm transition-all hover:-translate-y-px ${selected ? "c-primary-bg-light c-primary-ink font-medium" : "c-text-nav hover:c-text-main hover:c-primary-bg-light/40"} dark:hover:bg-neutral-800/40`}
+                    className={`${menu ? "block" : "hidden md:block"} whitespace-nowrap shrink-0 cursor-pointer duration-200 px-2.5 xl:px-3 py-1.5 rounded-xl text-sm transition-all hover:-translate-y-px ${selected ? "c-primary-bg-light c-primary-ink font-medium" : "c-text-nav hover:c-text-main hover:c-primary-bg-light/40"} dark:hover:bg-neutral-800/40`}
                     state={{ animate: true }}
                     onClick={onClick}
                 >
@@ -101,7 +103,7 @@ function Menu() {
     }
 
     return (
-        <div className="flex flex-row items-center sm:hidden">
+        <div className="flex flex-row items-center md:hidden">
             <button onClick={() => setOpen(true)}
                 className="w-8 h-8 rounded-full flex items-center justify-center bg-white/70 dark:bg-neutral-800/70 backdrop-blur-md hover:bg-zinc-100 dark:hover:bg-neutral-700 transition-colors">
                 <i className="ri-menu-line ri-lg" />
@@ -155,6 +157,7 @@ function Menu() {
                             <Weather />
                             <SearchButton onClose={onClose} />
                             <LanguageSwitch />
+                            <ThemeSwitch />
                             <UserAvatar profile={profile} />
                         </div>
                         
@@ -188,6 +191,20 @@ function NavBar({ menu, onClick }: { menu: boolean, onClick?: () => void }) {
                 selected={location === "/settings"}
                 href="/settings" />
         </>
+    )
+}
+
+function ThemeSwitch({ className }: { className?: string }) {
+    const { t } = useTranslation()
+    const [pref, setPref] = useState<ColorModePreference>(() => getColorModePreference())
+    const icon = pref === 'dark' ? 'ri-moon-line' : pref === 'light' ? 'ri-sun-line' : 'ri-computer-line'
+    const label = t(`theme.${pref}`)
+    return (
+        <button title={label} aria-label={label}
+            onClick={() => setPref(cycleColorModePreference())}
+            className={(className || "") + " flex rounded-full border dark:border-neutral-600 px-2 bg-transparent aspect-[1] items-center justify-center t-primary bg-button"}>
+            <i className={icon}></i>
+        </button>
     )
 }
 

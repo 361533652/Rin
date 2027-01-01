@@ -103,6 +103,7 @@
     "search_hint": "換個關鍵字試試？"
   },
   "error": {
+    "hint": "這個頁面可能已被移動或刪除，也可能是連結輸入有誤。",
     "api_url": "Pages 環境變數中 API_URL 應為 Worker 地址，請檢查 Pages 環境變數中 API_URL 是否正確",
     "api_url_slash": "Pages 環境變數中 API_URL 應為 Worker 地址，請檢查 Pages 環境變數中 API_URL 是否正確，且 API_URL 末尾不能有 /",
     "github_callback": "GitHub OAuth 回調地址應為 `https://<Worker 地址>/user/github/callback，請檢查 GitHub OAuth 回調地址是否正確",
@@ -368,5 +369,11 @@
   "doc_convert.error.no_body_part": "這個檔案裡找不到正文，可能不是 Word 文件，或者已經損壞",
   "doc_convert.error.xml_parse": "正文 XML 解析失敗，檔案可能已損壞",
   "doc_convert.error.no_body": "文件裡沒有正文段落",
-  "doc_convert.error.empty_text": "這個文件裡沒有可擷取的文字（可能全是圖片或掃描件）"
+  "doc_convert.error.empty_text": "這個文件裡沒有可擷取的文字（可能全是圖片或掃描件）",
+  "theme": {
+    "title": "主題",
+    "light": "淺色",
+    "dark": "深色",
+    "system": "跟隨系統"
+  }
 }

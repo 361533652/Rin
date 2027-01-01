@@ -1,23 +1,57 @@
 import { useState, useEffect } from "react";
 
+export type ColorModePreference = "light" | "dark" | "system";
+
+const STORAGE_KEY = "theme";
+
+function getStoredPreference(): ColorModePreference {
+  const mode = localStorage.getItem(STORAGE_KEY);
+  return mode === "light" || mode === "dark" ? mode : "system";
+}
+
+function resolveColorMode(preference: ColorModePreference): "light" | "dark" {
+  if (preference === "light" || preference === "dark") return preference;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function applyColorMode(preference: ColorModePreference) {
+  const resolved = resolveColorMode(preference);
+  if (document.documentElement.getAttribute("data-color-mode") !== resolved) {
+    document.documentElement.setAttribute("data-color-mode", resolved);
+  }
+  window.dispatchEvent(new Event("colorSchemeChange"));
+}
+
+export function getColorModePreference(): ColorModePreference {
+  return getStoredPreference();
+}
+
+/** 设置主题偏好：light / dark 立即生效，system 跟随系统 */
+export function setColorModePreference(preference: ColorModePreference) {
+  if (preference === "system") {
+    localStorage.removeItem(STORAGE_KEY);
+  } else {
+    localStorage.setItem(STORAGE_KEY, preference);
+  }
+  applyColorMode(preference);
+}
+
+/** 在 light → dark → system 之间循环，返回切换后的偏好 */
+export function cycleColorModePreference(): ColorModePreference {
+  const current = getStoredPreference();
+  const next: ColorModePreference = current === "light" ? "dark" : current === "dark" ? "system" : "light";
+  setColorModePreference(next);
+  return next;
+}
+
 export function listenSystemMode() {
   const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
   function darkModeHandler() {
-    const mode = localStorage.getItem("theme");
-    if (mode === null || mode === "system") {
-      if (mediaQuery.matches) {
-        document.documentElement.setAttribute("data-color-mode", "dark");
-      } else {
-        document.documentElement.setAttribute("data-color-mode", "light");
-      }
-      window.dispatchEvent(new Event("colorSchemeChange"));
-    }
+    applyColorMode(getStoredPreference());
   }
 
-  // 判断当前模式
   darkModeHandler();
-  // 监听模式变化
   mediaQuery.addEventListener("change", darkModeHandler);
 }
 

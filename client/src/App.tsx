@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useContext } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useContext } from 'react'
 import { Helmet } from 'react-helmet'
 import { getCookie } from 'typescript-cookie'
 import { DefaultParams, PathPattern, Route, Switch } from 'wouter'
@@ -9,30 +9,36 @@ import { MusicPlayer } from './components/music_player'
 import { defaultSongs } from './types/music'
 import useTableOfContents from './hooks/useTableOfContents.tsx'
 import { client } from './main'
-import { CallbackPage } from './page/callback'
-import { FeedPage, TOCHeader } from './page/feed'
 import { FeedsPage } from './page/feeds'
-import { FriendsPage } from './page/friends'
-import { HashtagPage } from './page/hashtag.tsx'
-import { HashtagsPage } from './page/hashtags.tsx'
 import { HomePage } from './page/home'
-import { Settings } from "./page/settings.tsx"
-import { TimelinePage } from './page/timeline'
-import { WritingPage } from './page/writing'
+import { TOCHeader } from './components/toc_header'
+import { Waiting } from './components/loading'
+
+// 重型页面按路由懒加载：首屏只加载首页/文章列表，Markdown 渲染器、Monaco 编辑器、
+// Mermaid、PrimeReact 等大依赖拆到各自的 chunk，降低首页与文章列表的 JS 体积。
+const CallbackPage = lazy(() => import('./page/callback').then(m => ({ default: m.CallbackPage })))
+const FeedPage = lazy(() => import('./page/feed').then(m => ({ default: m.FeedPage })))
+const FriendsPage = lazy(() => import('./page/friends').then(m => ({ default: m.FriendsPage })))
+const HashtagPage = lazy(() => import('./page/hashtag.tsx').then(m => ({ default: m.HashtagPage })))
+const HashtagsPage = lazy(() => import('./page/hashtags.tsx').then(m => ({ default: m.HashtagsPage })))
+const Settings = lazy(() => import('./page/settings.tsx').then(m => ({ default: m.Settings })))
+const TimelinePage = lazy(() => import('./page/timeline').then(m => ({ default: m.TimelinePage })))
+const WritingPage = lazy(() => import('./page/writing').then(m => ({ default: m.WritingPage })))
 import { ClientConfigContext, ConfigWrapper, defaultClientConfig } from './state/config.tsx'
 import { Profile, ProfileContext } from './state/profile'
 import { headersWithAuth } from './utils/auth'
 import { tryInt } from './utils/int'
-import { SearchPage } from './page/search.tsx'
 import { Tips, TipsPage } from './components/tips.tsx'
 import { useTranslation } from 'react-i18next'
-import { MomentsPage } from './page/moments'
 import { ErrorPage } from './page/error.tsx'
 import { smoothScrollTo } from './utils/scroll';
-import { ToolsPage } from './page/tools'
-import { ImageBedPage } from './page/image-bed'
-import { FileBedPage } from './page/file-bed'
-import { DocConvertPage } from './page/doc-convert'
+
+const SearchPage = lazy(() => import('./page/search.tsx').then(m => ({ default: m.SearchPage })))
+const MomentsPage = lazy(() => import('./page/moments').then(m => ({ default: m.MomentsPage })))
+const ToolsPage = lazy(() => import('./page/tools').then(m => ({ default: m.ToolsPage })))
+const ImageBedPage = lazy(() => import('./page/image-bed').then(m => ({ default: m.ImageBedPage })))
+const FileBedPage = lazy(() => import('./page/file-bed').then(m => ({ default: m.FileBedPage })))
+const DocConvertPage = lazy(() => import('./page/doc-convert').then(m => ({ default: m.DocConvertPage })))
 import { PaperDecoration } from './components/paper_decoration'
 
 function App() {
@@ -144,6 +150,7 @@ function App() {
               <link rel="icon" href={favicon} />}
           </Helmet>
           <PaperDecoration />
+          <Suspense fallback={<Waiting />}>
           <Switch>
             {/* 落地页：站点门户，进入主站 /blog */}
             <Route path="/">
@@ -188,11 +195,11 @@ function App() {
             </RouteMe>
 
 
-            <RouteMe path="/writing" paddingClassName='mx-4' requirePermission>
+            <RouteMe path="/writing" paddingClassName='mx-4' requirePermission wide>
               <WritingPage />
             </RouteMe>
 
-            <RouteMe path="/writing/:id" paddingClassName='mx-4' requirePermission>
+            <RouteMe path="/writing/:id" paddingClassName='mx-4' requirePermission wide>
               {({ id }) => {
                 const id_num = tryInt(0, id)
                 return (
@@ -264,6 +271,7 @@ function App() {
               <ErrorPage error={t('error.not_found')} />
             </RouteMe>
           </Switch>
+          </Suspense>
         </ProfileContext.Provider>
       </ClientConfigContext.Provider>
       {/* 音乐播放器 - 独立固定在底部，不受路由切换影响 */}
@@ -319,8 +327,8 @@ function App() {
   )
 }
 
-function RouteMe({ path, children, headerComponent, paddingClassName, requirePermission }:
-  { path?: PathPattern, children: React.ReactNode | ((params: DefaultParams) => React.ReactNode), headerComponent?: React.ReactNode, paddingClassName?: string, requirePermission?: boolean }) {
+function RouteMe({ path, children, headerComponent, paddingClassName, requirePermission, wide }:
+  { path?: PathPattern, children: React.ReactNode | ((params: DefaultParams) => React.ReactNode), headerComponent?: React.ReactNode, paddingClassName?: string, requirePermission?: boolean, wide?: boolean }) {
   const profile = useContext(ProfileContext);
   const { t } = useTranslation();
   
@@ -336,7 +344,7 @@ function RouteMe({ path, children, headerComponent, paddingClassName, requirePer
           <Header>
             {headerComponent}
           </Header>
-          <Padding className={paddingClassName}>
+          <Padding className={paddingClassName} wide={wide}>
             {typeof renderedChildren === 'function' ? renderedChildren(params) : renderedChildren}
           </Padding>
           <Footer />
