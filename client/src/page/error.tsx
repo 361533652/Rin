@@ -1,11 +1,12 @@
+import { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Helmet } from 'react-helmet'
 import { Link } from 'wouter'
 import { siteName } from '../utils/constants'
 
-export function ErrorPage({ error }: { error?: string }) {
+export function ErrorPage({ error, children }: { error?: string, children?: ReactNode }) {
     const { t } = useTranslation()
-    const title = error || t('error.not_found')
+    const title = !error || error === 'Not found' ? t('error.not_found') : error
     return (
         <>
             <Helmet>
@@ -24,6 +25,7 @@ export function ErrorPage({ error }: { error?: string }) {
                     <p className="text-sm c-text-muted leading-relaxed mb-8">
                         {t('error.hint')}
                     </p>
+                    {children && <div className="mb-6">{children}</div>}
                     <div className="flex flex-row flex-wrap gap-3 justify-center">
                         <Link href="/"
                             className="px-6 py-2.5 rounded-full bg-theme text-white text-sm font-medium hover:opacity-90 transition-opacity">

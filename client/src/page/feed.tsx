@@ -13,13 +13,13 @@ import { ProfileContext } from "../state/profile";
 import { headersWithAuth } from "../utils/auth";
 import { siteName } from "../utils/constants";
 import { timeago } from "../utils/timeago";
-import { Button } from "../components/button";
 import { Tips } from "../components/tips";
 import mermaid from "mermaid";
 import { useColorMode } from "../utils/darkModeUtils";
 import { AdjacentSection } from "../components/adjacent_feed.tsx";
 import { Identicon } from "../components/identicon";
 import { renderPlantUMLDiagrams } from "../utils/plantuml";
+import { ErrorPage } from "./error";
 
 type Feed = {
   id: number;
@@ -274,21 +274,14 @@ export function FeedPage({ id, clean }: { id: string, clean: (id: string) => voi
           })}</script>
         </Helmet>
       )}
+      {error && (
+        <ErrorPage error={error}>
+          {error === "Not found" && id === "about" && (
+            <Tips value={t("about.notfound")} />
+          )}
+        </ErrorPage>
+      )}
       <div className="w-full flex flex-row justify-center ani-show">
-        {error && (
-          <>
-            <div className="flex flex-col wauto c-bg-card dark:bg-neutral-900 rounded-2xl m-2 p-6 items-center justify-center space-y-2">
-              <h1 className="text-xl font-bold t-primary">{error}</h1>
-              {error === "Not found" && id === "about" && (
-                <Tips value={t("about.notfound")} />
-              )}
-              <Button
-                title={t("index.back")}
-                onClick={() => (window.location.href = "/blog")}
-              />
-            </div>
-          </>
-        )}
         {feed && !error && (
           <>
             <main className="w-full">
