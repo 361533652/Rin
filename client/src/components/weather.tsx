@@ -79,9 +79,8 @@ export function Weather() {
           );
           lat = position.coords.latitude;
           lon = position.coords.longitude;
-        } catch (geoError) {
-          console.error("获取地理位置失败:", geoError);
-          // 地理位置获取失败，使用默认城市
+        } catch {
+          // 用户拒绝定位 / 超时 / 不支持，都属于正常降级：直接用后端默认城市，不打扰控制台
         }
 
         // 调用后端天气 API

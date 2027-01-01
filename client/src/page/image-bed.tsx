@@ -75,6 +75,11 @@ export function ImageBedPage() {
               {t("github_login")}
             </button>
           </div>
+        ) : !profile.permission ? (
+          <div className="wauto w-full border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg p-8 text-center">
+            <i className="ri-lock-line text-4xl text-neutral-400" />
+            <p className="text-neutral-600 dark:text-neutral-400 mt-2">{t("error.permission_denied")}</p>
+          </div>
         ) : (
         <div
           className="wauto w-full border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg p-8 text-center hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors cursor-pointer"

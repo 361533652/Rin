@@ -115,11 +115,12 @@ export function StorageService() {
         .use(setup())
         .group('/storage', (group) =>
             group
-                .post('/', async ({ uid, set, body: { key, file } }) => {
+                .post('/', async ({ uid, admin, set, body: { key, file } }) => {
                     const err = s3Ready(set)
                     if (err) return err
                     if (!imgBucket) { set.status = 500; return 'IMG_BUCKET is not defined' }
                     if (!uid) { set.status = 401; return 'Unauthorized' }
+                    if (!admin) { set.status = 403; return 'Permission denied' }
                     const suffix = key.includes(".") ? key.split('.').pop() : "";
                     const hashArray = await crypto.subtle.digest(
                         { name: 'SHA-256' },
@@ -143,11 +144,12 @@ export function StorageService() {
                         file: t.File()
                     })
                 })
-                .post('/img-bed', async ({ uid, set, body: { key, file } }) => {
+                .post('/img-bed', async ({ uid, admin, set, body: { key, file } }) => {
                     const err = s3Ready(set)
                     if (err) return err
                     if (!imgBucket) { set.status = 500; return 'IMG_BUCKET is not defined' }
                     if (!uid) { set.status = 401; return 'Unauthorized' }
+                    if (!admin) { set.status = 403; return 'Permission denied' }
                     const suffix = key.includes(".") ? key.split('.').pop() : "";
                     const hashArray = await crypto.subtle.digest(
                         { name: 'SHA-256' },
@@ -171,11 +173,12 @@ export function StorageService() {
                         file: t.File()
                     })
                 })
-                .post('/files/multipart', async ({ uid, set, body }) => {
+                .post('/files/multipart', async ({ uid, admin, set, body }) => {
                     const err = s3Ready(set)
                     if (err) return err
                     if (!fileBucket) { set.status = 500; return 'FILE_BUCKET is not defined' }
                     if (!uid) { set.status = 401; return 'Unauthorized' }
+                    if (!admin) { set.status = 403; return 'Permission denied' }
                     // 客户端提供内容 sha256 时用它做目录键，命中已有对象直接返回链接，跳过上传
                     const sha256 = body.sha256?.toLowerCase()
                     if (sha256 !== undefined && !SHA256_RE.test(sha256)) {
@@ -204,8 +207,9 @@ export function StorageService() {
                 }, {
                     body: t.Object({ key: t.String(), sha256: t.Optional(t.String()) })
                 })
-                .put('/files/multipart/:uploadId/:partNumber', async ({ uid, set, params, body }) => {
+                .put('/files/multipart/:uploadId/:partNumber', async ({ uid, admin, set, params, body }) => {
                     if (!uid) { set.status = 401; return 'Unauthorized' }
+                    if (!admin) { set.status = 403; return 'Permission denied' }
                     const partNumber = parseInt(params.partNumber, 10)
                     if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > 10000) {
                         set.status = 400; return 'Invalid part number'
@@ -237,8 +241,9 @@ export function StorageService() {
                         file: t.File()
                     })
                 })
-                .post('/files/multipart/:uploadId/complete', async ({ uid, set, params, body }) => {
+                .post('/files/multipart/:uploadId/complete', async ({ uid, admin, set, params, body }) => {
                     if (!uid) { set.status = 401; return 'Unauthorized' }
+                    if (!admin) { set.status = 403; return 'Permission denied' }
                     // key 由 initiate 生成并回传，目录组件是 folderId 而非 uploadId；
                     // R2 会对 (bucket, key, uploadId) 三元组做校验，这里仅做基础前缀检查
                     if (!body.key.startsWith(filePrefix)) {
@@ -274,8 +279,9 @@ export function StorageService() {
                         }))
                     })
                 })
-                .delete('/files/multipart/:uploadId', async ({ uid, set, params, body }) => {
+                .delete('/files/multipart/:uploadId', async ({ uid, admin, set, params, body }) => {
                     if (!uid) { set.status = 401; return 'Unauthorized' }
+                    if (!admin) { set.status = 403; return 'Permission denied' }
                     // key 由 initiate 生成并回传，目录组件是 folderId 而非 uploadId；
                     // R2 会对 (bucket, key, uploadId) 三元组做校验，这里仅做基础前缀检查
                     if (!body.key.startsWith(filePrefix)) {

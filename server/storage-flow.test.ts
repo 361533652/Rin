@@ -41,7 +41,8 @@ Container.set(envToken, {
 Container.set(dbToken, {});
 
 const server = app();
-const AUTH = { authorization: 'Bearer {"uid":1}' };
+const AUTH = { authorization: 'Bearer {"uid":1,"admin":true}' };
+const USER = { authorization: 'Bearer {"uid":2,"admin":false}' };
 const B = 'http://localhost';
 
 describe('multipart upload flow', () => {
@@ -112,6 +113,15 @@ describe('multipart upload flow', () => {
         expect(init).toEqual({ exists: true, url: `http://file.local/files/${hash}/report.pdf` });
         expect(sent.filter(s => s.name === 'CreateMultipartUploadCommand').length).toBe(before);
         headExists = false;
+    });
+
+    it('rejects non-admin upload attempts', async () => {
+        const f = new FormData();
+        f.append('key', 'hello.txt');
+        f.append('sha256', 'c'.repeat(64));
+        const r = await server.handle(new Request(`${B}/storage/files/multipart`, { method: 'POST', headers: USER, body: f }));
+        expect(r.status).toBe(403);
+        expect(await r.text()).toBe('Permission denied');
     });
 
     it('rejects malformed sha256', async () => {

@@ -94,6 +94,7 @@ function NavItem({ menu, title, selected, href, when = true, onClick }: {
 }
 
 function Menu() {
+    const { t } = useTranslation();
     const profile = useContext(ProfileContext);
     const [isOpen, setOpen] = useState(false)
 
@@ -104,7 +105,7 @@ function Menu() {
 
     return (
         <div className="flex flex-row items-center md:hidden">
-            <button onClick={() => setOpen(true)}
+            <button onClick={() => setOpen(true)} title={t('menu')} aria-label={t('menu')}
                 className="w-8 h-8 rounded-full flex items-center justify-center bg-white/70 dark:bg-neutral-800/70 backdrop-blur-md hover:bg-zinc-100 dark:hover:bg-neutral-700 transition-colors">
                 <i className="ri-menu-line ri-lg" />
             </button>

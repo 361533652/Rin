@@ -1,7 +1,40 @@
 import "katex/dist/katex.min.css";
 import React, { cloneElement, isValidElement, useEffect, useMemo, useRef } from "react";
 import ReactMarkdown from "react-markdown";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { PrismLight as SyntaxHighlighter } from "react-syntax-highlighter";
+import bash from "react-syntax-highlighter/dist/esm/languages/prism/bash";
+import powershell from "react-syntax-highlighter/dist/esm/languages/prism/powershell";
+import json from "react-syntax-highlighter/dist/esm/languages/prism/json";
+import yaml from "react-syntax-highlighter/dist/esm/languages/prism/yaml";
+import toml from "react-syntax-highlighter/dist/esm/languages/prism/toml";
+import ini from "react-syntax-highlighter/dist/esm/languages/prism/ini";
+import javascript from "react-syntax-highlighter/dist/esm/languages/prism/javascript";
+import typescript from "react-syntax-highlighter/dist/esm/languages/prism/typescript";
+import jsx from "react-syntax-highlighter/dist/esm/languages/prism/jsx";
+import tsx from "react-syntax-highlighter/dist/esm/languages/prism/tsx";
+import python from "react-syntax-highlighter/dist/esm/languages/prism/python";
+import lua from "react-syntax-highlighter/dist/esm/languages/prism/lua";
+import gdscript from "react-syntax-highlighter/dist/esm/languages/prism/gdscript";
+import docker from "react-syntax-highlighter/dist/esm/languages/prism/docker";
+import markdown from "react-syntax-highlighter/dist/esm/languages/prism/markdown";
+import css from "react-syntax-highlighter/dist/esm/languages/prism/css";
+import sql from "react-syntax-highlighter/dist/esm/languages/prism/sql";
+import c from "react-syntax-highlighter/dist/esm/languages/prism/c";
+import cpp from "react-syntax-highlighter/dist/esm/languages/prism/cpp";
+import java from "react-syntax-highlighter/dist/esm/languages/prism/java";
+import go from "react-syntax-highlighter/dist/esm/languages/prism/go";
+import rust from "react-syntax-highlighter/dist/esm/languages/prism/rust";
+import diff from "react-syntax-highlighter/dist/esm/languages/prism/diff";
+import nginx from "react-syntax-highlighter/dist/esm/languages/prism/nginx";
+
+// 按需注册常用语言：Prism 全量包会带 280 种语言（+近 1MB JS），
+// 未注册的语言 SyntaxHighlighter 会自动降级为纯文本，不会报错。
+for (const [name, lang] of Object.entries({
+  bash, powershell, json, yaml, toml, ini, javascript, typescript, jsx, tsx,
+  python, lua, gdscript, docker, markdown, css, sql, c, cpp, java, go, rust, diff, nginx,
+})) {
+  SyntaxHighlighter.registerLanguage(name, lang);
+}
 import {
   base16AteliersulphurpoolLight,
   vscDarkPlus,

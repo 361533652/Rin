@@ -19,7 +19,7 @@ export function FeedCard({ id, title, avatar, cover, draft, listed, top, summary
             <Link href={`/feed/${id}`} target="_blank" className="group w-full rounded-2xl c-bg-card dark:bg-neutral-900 my-4 p-6 c-shadow hover:c-shadow-hover hover:-translate-y-1.5 hover:scale-[1.015] transition-all duration-300 hover:border-[var(--primary-light)]" style={{ '--bg-card-hover': '#FFFDF8', '--shadow-hover': '0 18px 50px rgba(80,60,40,0.16)' } as React.CSSProperties}>
                 {coverImage &&
                     <div className="mb-4 rounded-xl overflow-hidden max-h-48">
-                        <img src={coverImage} alt={title}
+                        <img src={coverImage} alt={title} loading="lazy" decoding="async"
                             className="object-cover object-center w-full h-48 transition-transform duration-500 group-hover:scale-105" />
                     </div>}
                 <h2 className="text-xl font-bold c-text-main dark:text-white text-pretty overflow-hidden mb-3">
@@ -56,5 +56,5 @@ export function FeedCard({ id, title, avatar, cover, draft, listed, top, summary
 
             </Link>
         </>
-    ), [id, title, avatar, draft, listed, top, summary, hashtags, createdAt, updatedAt, t])
+    ), [id, title, avatar, cover, draft, listed, top, summary, hashtags, createdAt, updatedAt, t])
 }

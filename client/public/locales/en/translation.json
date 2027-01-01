@@ -375,5 +375,6 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System"
-  }
+  },
+  "menu": "Menu"
 }
