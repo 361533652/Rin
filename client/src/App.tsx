@@ -25,7 +25,7 @@ const Settings = lazy(() => import('./page/settings.tsx').then(m => ({ default: 
 const TimelinePage = lazy(() => import('./page/timeline').then(m => ({ default: m.TimelinePage })))
 const WritingPage = lazy(() => import('./page/writing').then(m => ({ default: m.WritingPage })))
 import { ClientConfigContext, ConfigWrapper, defaultClientConfig } from './state/config.tsx'
-import { Profile, ProfileContext } from './state/profile'
+import { Profile, ProfileContext, ProfileReadyContext } from './state/profile'
 import { headersWithAuth } from './utils/auth'
 import { tryInt } from './utils/int'
 import { Tips, TipsPage } from './components/tips.tsx'
@@ -45,6 +45,7 @@ function App() {
   const ref = useRef(false)
   const { t } = useTranslation()
   const [profile, setProfile] = useState<Profile | undefined>()
+  const [profileReady, setProfileReady] = useState(() => !((getCookie('token')?.length ?? 0) > 0))
   const [config, setConfig] = useState<ConfigWrapper>(new ConfigWrapper({}, new Map()))
   const [musicEnabled, setMusicEnabled] = useState(() => {
     // 从 localStorage 获取用户偏好设置
@@ -110,7 +111,7 @@ function App() {
     applyScaling();
     // --- 自动缩放逻辑结束 ---
     if (ref.current) return;
-    if (getCookie('token')?.length ?? 0 > 0) {
+    if ((getCookie('token')?.length ?? 0) > 0) {
       client.user.profile.get({
         headers: headersWithAuth()
       }).then(({ data }) => {
@@ -122,7 +123,7 @@ function App() {
             name: data.username
           })
         }
-      })
+      }).catch(() => {}).finally(() => setProfileReady(true))
     }
     const config = sessionStorage.getItem('config')
     if (config) {
@@ -145,6 +146,7 @@ function App() {
     <>
       <ClientConfigContext.Provider value={config}>
         <ProfileContext.Provider value={profile}>
+          <ProfileReadyContext.Provider value={profileReady}>
           <Helmet>
             {favicon &&
               <link rel="icon" href={favicon} />}
@@ -272,6 +274,7 @@ function App() {
             </RouteMe>
           </Switch>
           </Suspense>
+          </ProfileReadyContext.Provider>
         </ProfileContext.Provider>
       </ClientConfigContext.Provider>
       {/* 音乐播放器 - 独立固定在底部，不受路由切换影响 */}
@@ -330,10 +333,13 @@ function App() {
 function RouteMe({ path, children, headerComponent, paddingClassName, requirePermission, wide }:
   { path?: PathPattern, children: React.ReactNode | ((params: DefaultParams) => React.ReactNode), headerComponent?: React.ReactNode, paddingClassName?: string, requirePermission?: boolean, wide?: boolean }) {
   const profile = useContext(ProfileContext);
+  const profileReady = useContext(ProfileReadyContext);
   const { t } = useTranslation();
   
   let renderedChildren = children;
-  if (requirePermission && !profile?.permission) {
+  if (requirePermission && !profileReady) {
+    renderedChildren = <Waiting />;
+  } else if (requirePermission && !profile?.permission) {
     renderedChildren = <ErrorPage error={t('error.permission_denied')} />;
   }
   
