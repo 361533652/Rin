@@ -21,7 +21,7 @@ export function Header({ children }: { children?: React.ReactNode }) {
 
     return useMemo(() => (
         <>
-            <div className="fixed top-0 left-0 right-0 z-40 h-16 backdrop-blur-md border-b c-border bg-[var(--header-bg)]">
+            <div id="site-header" className="fixed top-0 left-0 right-0 z-40 h-16 backdrop-blur-md border-b c-border bg-[var(--header-bg)]">
                 <div className="w-screen">
                     <Padding className="mt-2 mb-2" fullWidth={true}>
                         <div className="w-full flex flex-col md:flex-row justify-between items-center gap-2 md:gap-4">
@@ -200,7 +200,7 @@ function ThemeSwitch({ className }: { className?: string }) {
     const icon = pref === 'dark' ? 'ri-moon-line' : pref === 'light' ? 'ri-sun-line' : 'ri-computer-line'
     const label = t(`theme.${pref}`)
     return (
-        <button title={label} aria-label={label}
+        <button title={label} aria-label={label} data-theme-switch
             onClick={() => setPref(cycleColorModePreference())}
             className={(className || "") + " flex rounded-full border dark:border-neutral-600 px-2 bg-transparent aspect-[1] items-center justify-center t-primary bg-button"}>
             <i className={icon}></i>

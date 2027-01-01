@@ -36,10 +36,17 @@ export function setColorModePreference(preference: ColorModePreference) {
   applyColorMode(preference);
 }
 
-/** 在 light → dark → system 之间循环，返回切换后的偏好 */
+/** 循环切换主题：从 system 出发先切到与当前外观相反的固定模式，保证每次点击都有可见变化 */
 export function cycleColorModePreference(): ColorModePreference {
   const current = getStoredPreference();
-  const next: ColorModePreference = current === "light" ? "dark" : current === "dark" ? "system" : "light";
+  let next: ColorModePreference;
+  if (current === "system") {
+    next = resolveColorMode("system") === "dark" ? "light" : "dark";
+  } else if (current === "light") {
+    next = "dark";
+  } else {
+    next = "system";
+  }
   setColorModePreference(next);
   return next;
 }
