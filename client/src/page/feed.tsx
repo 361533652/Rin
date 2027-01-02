@@ -278,10 +278,29 @@ export function FeedPage({ id, clean }: { id: string, clean: (id: string) => voi
   };
 
   const copyArticleLink = () => {
-    navigator.clipboard?.writeText(canonicalUrl).then(() => {
+    const markCopied = () => {
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 1500);
-    }).catch(() => {});
+    };
+    const fallbackCopy = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = canonicalUrl;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch {}
+      markCopied();
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(canonicalUrl).then(markCopied).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
   };
 
   return (
