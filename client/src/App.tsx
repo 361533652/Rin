@@ -54,16 +54,27 @@ function App() {
   });
   const [showPlayer, setShowPlayer] = useState(true)
   const [showTopButton, setShowTopButton] = useState(false)
+  const [scrollProgress, setScrollProgress] = useState(0)
   const lastScrollY = useRef(0)
 
   // 回到顶部按钮滚过一屏后才出现，首屏别让它在右下空白里孤零零地悬着
   useEffect(() => {
+    let raf = 0
     const handleTopButtonVisibility = () => {
+      raf = 0
       setShowTopButton(window.scrollY > window.innerHeight * 0.75)
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      setScrollProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0)
     }
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(handleTopButtonVisibility) }
     handleTopButtonVisibility()
-    window.addEventListener('scroll', handleTopButtonVisibility, { passive: true })
-    return () => window.removeEventListener('scroll', handleTopButtonVisibility)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      if (raf) cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
   }, [])
   
   // 保存音乐启用状态到 localStorage
@@ -318,11 +329,17 @@ function App() {
         <button
           id="top-btn"
           onClick={() => smoothScrollTo(0)}
-          className="w-11 h-11 rounded-full c-primary-glass c-primary-ink flex items-center justify-center border c-border-primary backdrop-blur-md transition-all duration-200 [@media(hover:hover)]:hover:c-primary-bg [@media(hover:hover)]:hover:text-white c-shadow-sakura active:scale-95 touch-manipulation"
+          className="relative w-11 h-11 rounded-full c-primary-glass c-primary-ink flex items-center justify-center border c-border-primary backdrop-blur-md transition-all duration-200 [@media(hover:hover)]:hover:c-primary-bg [@media(hover:hover)]:hover:text-white c-shadow-sakura active:scale-95 touch-manipulation"
           aria-label="回到顶部"
           aria-hidden={!showTopButton}
           tabIndex={showTopButton ? 0 : -1}
         >
+          <svg className="pointer-events-none absolute -inset-[3px] h-[50px] w-[50px] -rotate-90" viewBox="0 0 50 50" aria-hidden="true">
+            <circle cx="25" cy="25" r="23" fill="none" stroke="var(--border)" strokeWidth="1.5" opacity="0.5" />
+            <circle cx="25" cy="25" r="23" fill="none" stroke="var(--primary)" strokeWidth="1.5" strokeLinecap="round"
+              pathLength={100} strokeDasharray="100" strokeDashoffset={100 - scrollProgress * 100}
+              style={{ transition: "stroke-dashoffset 120ms linear" }} />
+          </svg>
           <span className="text-xs font-bold">TOP</span>
         </button>
       </div>

@@ -448,6 +448,22 @@ textarea:focus-visible,
   transition: transform 0.2s ease-out;
   will-change: transform;
 }
+.featured-tilt {
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out;
+  transform-style: preserve-3d;
+}
+.featured-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(240px circle at var(--px, 50%) var(--py, 50%), rgba(255, 255, 255, 0.38), transparent 62%);
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.group:hover .featured-shine { opacity: 1; }
+body { transition: background-color 0.35s ease, color 0.35s ease; }
 
 /* 持续转动/脉动微动效 */
 .spin-slow { animation: spin-slow 18s linear infinite; }

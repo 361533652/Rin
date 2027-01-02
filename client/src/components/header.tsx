@@ -27,7 +27,7 @@ export function Header({ children }: { children?: React.ReactNode }) {
                         <div className="w-full flex flex-col md:flex-row justify-between items-center gap-2 md:gap-4">
                             {/* Logo 部分 - 大屏幕显示完整信息，小屏幕显示头像和菜单按钮 */}
                             <div className="w-full md:w-auto flex justify-between items-center md:justify-start min-w-0">
-                                <Link aria-label={t('article.title')} href="/blog"
+                                <Link aria-label={process.env.NAME || 'home'} href="/"
                                     className="flex items-center ml-4 lg:ml-4 xl:ml-6 min-w-0">
                                     <img src={process.env.AVATAR} alt="Avatar" className="w-9 h-9 rounded-full" />
                                     <div className="hidden md:flex flex-col justify-center items-start ml-2 min-w-0">
@@ -178,6 +178,8 @@ function NavBar({ menu, onClick }: { menu: boolean, onClick?: () => void }) {
     const { t } = useTranslation()
     return (
         <>
+            <NavItem menu={menu} onClick={onClick} title={t('home')}
+                selected={location === "/"} href="/" />
             <NavItem menu={menu} onClick={onClick} title={t('article.title')}
                 selected={location === "/blog" || location.startsWith('/feed')} href="/blog" />
             <NavItem menu={menu} onClick={onClick} title={t('timeline')} selected={location === "/timeline"} href="/timeline" />

@@ -149,3 +149,31 @@
 - 多视口（1440/1024/700/390）亮暗主题截图与无溢出断言；
 - 自动断言：Canvas 存在且在减少动效模式下不创建、悬停预览出现并跟随、marquee 无缝且 hover 暂停、计数统计正确、preview 不阻塞点击、原有 29 项首页断言与 18 项全站回归继续全部通过；
 - `dev` 预览验证后合并 `master`，生产域名复验。
+
+---
+
+# 附录 v2.4：导航回首页、环境变量文案与细节动效（2027-01-02 追加）
+
+## 新增参考资料
+
+- CodeFronts《33 CSS Card Hover Effects》与 Mantine Parallax v3：3D 倾斜卡片、分层 Z 轴视差、跟随光标的高光扫过
+- 3D 作品集案例（Diego Torres 等）：卡片随光标 tilt、光斑、Hero 深度分层
+- Chrome Modern Web Guidance / Canvas 进度环返回按钮：返回顶部按钮附带阅读/滚动进度环，滚动感知显隐
+- Onclick to Top 类组件：进度环 + 平滑返回顶部
+
+## 新增需求与实现
+
+| 编号 | 需求 | 实现 |
+|---|---|---|
+| V7 | 内页可回首页 | 顶栏 Logo 链接改为 `/`；导航新增「首页」项（桌面与移动菜单均生效）；首页 Logo 也回 `/` |
+| V8 | 精选封面 3D 倾斜与扫光 | 鼠标在封面移动时按相对位置写入 `--rx/--ry`（±6°/±8°）实现 perspective 倾斜，叠加跟随光标的柔和扫光；触屏与减弱动效不启用 |
+| V9 | 全局回到顶部进度环 | TOP 按钮外圈新增 SVG 进度环，随页面滚动进度更新（rAF 节流、窗口 resize 更新），保留原显隐逻辑 |
+| V10 | 主题切换过渡 | 页面级 `background-color / color` 加入 0.35s 过渡，减弱动效下由全局规则关闭 |
+| V11 | 站点祝福语/描述文案 | Cloudflare Pages 项目 `rin` 的环境变量 `DESCRIPTION`（生产与预览）更新为「在纸页之间，记录思考、阅读与日常。」，通过 Cloudflare API PATCH `deployment_configs.env_vars` 修改并校验其余 9 个变量保留；前端首页 SEO 标题在 DESCRIPTION 不含站名时自动拼为 `站名 - DESCRIPTION` |
+
+## 验收
+
+- dev 预览与生产域名复验：顶栏出现「首页」且从 `/blog`、文章页可一键回 `/`；Logo 回首页；
+- 精选封面倾斜变量与扫光层存在、鼠标移动后 `--rx/--ry` 非零；
+- TOP 按钮滚动进度环 dashoffset 随滚动变化；
+- 构建/类型检查通过、首页与全站既有断言全部继续通过、无 console 报错，首屏 chunk gzip ≤140KB。

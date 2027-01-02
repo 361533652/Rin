@@ -273,6 +273,7 @@ export function HomePage() {
     const previewState = useRef({ x: 0, y: 0, tx: 0, ty: 0, vx: 0, raf: 0, active: false });
     const heroRef = useRef<HTMLElement>(null);
     const heroRaf = useRef(0);
+    const featuredFrameRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -368,7 +369,11 @@ export function HomePage() {
     const startNumber = page === 1 ? 2 : (page - 1) * CATALOG_LIMIT + 1;
     const latestDate = formatShortDate(featured?.updatedAt || featured?.createdAt || catalog[0]?.createdAt);
     const featuredCover = featured?.cover || featured?.avatar;
-    const seoTitle = process.env.DESCRIPTION || siteName;
+    const seoTitle = process.env.DESCRIPTION
+        ? (process.env.NAME && !process.env.DESCRIPTION.startsWith(process.env.NAME)
+            ? `${process.env.NAME} - ${process.env.DESCRIPTION}`
+            : process.env.DESCRIPTION)
+        : siteName;
     const seoDescription = `${process.env.DESCRIPTION || siteName} ${t("home.direction")}`;
     const canonical = typeof document !== "undefined" ? `${document.location.origin}/` : undefined;
 
@@ -399,6 +404,25 @@ export function HomePage() {
         if (!el) return;
         el.style.setProperty("--mx", "0");
         el.style.setProperty("--my", "0");
+    };
+
+    const handleFrameMove = (e: ReactMouseEvent<HTMLDivElement>) => {
+        if (!canHover) return;
+        const el = featuredFrameRef.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const px = (e.clientX - rect.left) / rect.width;
+        const py = (e.clientY - rect.top) / rect.height;
+        el.style.setProperty("--rx", ((0.5 - py) * 6).toFixed(2) + "deg");
+        el.style.setProperty("--ry", ((px - 0.5) * 8).toFixed(2) + "deg");
+        el.style.setProperty("--px", `${(px * 100).toFixed(1)}%`);
+        el.style.setProperty("--py", `${(py * 100).toFixed(1)}%`);
+    };
+    const handleFrameLeave = () => {
+        const el = featuredFrameRef.current;
+        if (!el) return;
+        el.style.setProperty("--rx", "0deg");
+        el.style.setProperty("--ry", "0deg");
     };
 
     const runPreviewLoop = () => {
@@ -619,12 +643,14 @@ export function HomePage() {
                             ) : featured ? (
                                 <article className="group relative">
                                     {featuredCover && (
-                                        <div className="featured-frame relative mb-7">
-                                            <Link href={`/feed/${featured.id}`} className="block overflow-hidden rounded-lg border border-paper-border bg-[var(--primary-light)]/15">
+                                        <div ref={featuredFrameRef} className="featured-frame featured-tilt relative mb-7"
+                                            onMouseMove={handleFrameMove} onMouseLeave={handleFrameLeave}>
+                                            <Link href={`/feed/${featured.id}`} className="relative block overflow-hidden rounded-lg border border-paper-border bg-[var(--primary-light)]/15">
                                                 <div className="featured-parallax" style={{ transform: "translate3d(calc(var(--mx, 0) * 10px), calc(var(--my, 0) * 8px), 0) scale(1.02)" }}>
                                                     <img src={featuredCover} alt={featured.title ?? ""} loading="eager"
                                                         className="aspect-[16/9] w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.035]" />
                                                 </div>
+                                                <span className="featured-shine" aria-hidden="true" />
                                             </Link>
                                             <span className="pointer-events-none absolute -bottom-5 -right-2 flex h-16 w-16 items-center justify-center rounded-full border border-paper-border bg-[var(--bg-card)] shadow-[var(--shadow)] sm:h-20 sm:w-20" aria-hidden="true">
                                                 <svg viewBox="0 0 100 100" className="spin-slow absolute inset-0 h-full w-full">
