@@ -337,8 +337,8 @@ function App() {
           <svg className="pointer-events-none absolute -inset-[3px] h-[50px] w-[50px] -rotate-90" viewBox="0 0 50 50" aria-hidden="true">
             <circle cx="25" cy="25" r="23" fill="none" stroke="var(--border)" strokeWidth="1.5" opacity="0.5" />
             <circle cx="25" cy="25" r="23" fill="none" stroke="var(--primary)" strokeWidth="1.5" strokeLinecap="round"
-              pathLength={100} strokeDasharray="100" strokeDashoffset={100 - scrollProgress * 100}
-              style={{ transition: "stroke-dashoffset 120ms linear" }} />
+              pathLength={100} strokeDasharray="100"
+              style={{ strokeDashoffset: 100 - scrollProgress * 100, transition: "stroke-dashoffset 120ms linear" }} />
           </svg>
           <span className="text-xs font-bold">TOP</span>
         </button>
