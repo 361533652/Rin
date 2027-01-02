@@ -14,6 +14,10 @@
   "alias": "別名",
   "cover": "封面",
   "article": {
+    "font_smaller": "縮小字號",
+    "font_larger": "放大字號",
+    "copy_link": "複製連結",
+    "link_copied": "連結已複製",
     "delete": {
       "confirm": "確定刪除這篇文章嗎？",
       "title": "刪除文章"
@@ -376,5 +380,14 @@
     "dark": "深色",
     "system": "跟隨系統"
   },
-  "menu": "選單"
+  "menu": "選單",
+  "home.latest_kicker": "最新一文",
+  "home.stat_articles_label": "文章",
+  "home.stat_tags_label": "標籤",
+  "home.stat_updated_label": "更新",
+  "home.topics_more": "全部標籤",
+  "home.moments_more": "全部動態",
+  "home.explore": "探索",
+  "home.error": "內容載入失敗，請檢查網路後重試",
+  "home.retry": "重試"
 }

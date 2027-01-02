@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ReactModal from "react-modal";
 import Popup from "reactjs-popup";
@@ -57,7 +57,7 @@ export function Header({ children }: { children?: React.ReactNode }) {
                             {/* 右侧功能按钮 - 大屏幕显示，小屏幕在菜单中 */}
                             <div className="hidden md:flex flex-row items-center space-x-3 mr-4 lg:mr-6 shrink-0">
                                 <Weather />
-                                <SearchButton />
+                                <SearchButton hotkey />
                                 <LanguageSwitch />
                                 <ThemeSwitch />
                                 <UserAvatar profile={profile} />
@@ -195,7 +195,7 @@ function NavBar({ menu, onClick }: { menu: boolean, onClick?: () => void }) {
     )
 }
 
-function ThemeSwitch({ className }: { className?: string }) {
+export function ThemeSwitch({ className }: { className?: string }) {
     const { t } = useTranslation()
     const [pref, setPref] = useState<ColorModePreference>(() => getColorModePreference())
     const icon = pref === 'dark' ? 'ri-moon-line' : pref === 'light' ? 'ri-sun-line' : 'ri-computer-line'
@@ -209,7 +209,7 @@ function ThemeSwitch({ className }: { className?: string }) {
     )
 }
 
-function LanguageSwitch({ className }: { className?: string }) {
+export function LanguageSwitch({ className }: { className?: string }) {
     const { i18n } = useTranslation()
     const label = 'Languages'
     const languages = [
@@ -245,12 +245,28 @@ function LanguageSwitch({ className }: { className?: string }) {
     )
 }
 
-function SearchButton({ className, onClose }: { className?: string, onClose?: () => void }) {
+export function SearchButton({ className, onClose, hotkey }: { className?: string, onClose?: () => void, hotkey?: boolean }) {
     const { t } = useTranslation()
     const [isOpened, setIsOpened] = useState(false);
     const [, setLocation] = useLocation()
     const [value, setValue] = useState('')
     const label = t('article.search.title')
+    useEffect(() => {
+        if (!hotkey) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            const target = e.target as HTMLElement | null;
+            const typing = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+            if (typing) return;
+            const slash = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey;
+            const cmdK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k';
+            if (slash || cmdK) {
+                e.preventDefault();
+                setIsOpened(true);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [hotkey]);
     const onSearch = () => {
         const key = `${encodeURIComponent(value)}`
         setTimeout(() => {

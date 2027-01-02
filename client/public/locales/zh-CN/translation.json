@@ -14,6 +14,10 @@
   "alias": "别名",
   "cover": "封面",
   "article": {
+    "font_smaller": "缩小字号",
+    "font_larger": "放大字号",
+    "copy_link": "复制链接",
+    "link_copied": "链接已复制",
     "delete": {
       "confirm": "确定删除这篇文章吗？",
       "title": "删除文章"
@@ -376,5 +380,14 @@
     "dark": "深色",
     "system": "跟随系统"
   },
-  "menu": "菜单"
+  "menu": "菜单",
+  "home.latest_kicker": "最新一文",
+  "home.stat_articles_label": "文章",
+  "home.stat_tags_label": "标签",
+  "home.stat_updated_label": "更新",
+  "home.topics_more": "全部标签",
+  "home.moments_more": "全部动态",
+  "home.explore": "探索",
+  "home.error": "内容加载失败，请检查网络后重试",
+  "home.retry": "重试"
 }

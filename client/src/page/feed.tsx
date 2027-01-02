@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Helmet } from "react-helmet";
 import { useTranslation } from "react-i18next";
 import Popup from "reactjs-popup";
@@ -20,6 +20,8 @@ import { AdjacentSection } from "../components/adjacent_feed.tsx";
 import { Identicon } from "../components/identicon";
 import { renderPlantUMLDiagrams } from "../utils/plantuml";
 import { ErrorPage } from "./error";
+
+const FONT_SCALES = [0.9, 1, 1.1, 1.2];
 
 type Feed = {
   id: number;
@@ -71,6 +73,16 @@ export function FeedPage({ id, clean }: { id: string, clean: (id: string) => voi
   const { showAlert, AlertUI } = useAlert();
   const { showConfirm, ConfirmUI } = useConfirm();
   const [top, setTop] = useState<number>(0);
+  const [readProgress, setReadProgress] = useState(0);
+  const [fontScale, setFontScale] = useState<number>(() => {
+    try {
+      const v = Number(localStorage.getItem("article_font_scale"));
+      return FONT_SCALES.includes(v) ? v : 1;
+    } catch {
+      return 1;
+    }
+  });
+  const [linkCopied, setLinkCopied] = useState(false);
   const config = useContext(ClientConfigContext);
   const counterEnabled = config.get<boolean>('counter.enabled');
   const [aiSummaryEnabled, setAiSummaryEnabled] = useState(config.get<boolean>('ai_summary.enabled') ?? false);
@@ -216,6 +228,34 @@ export function FeedPage({ id, clean }: { id: string, clean: (id: string) => voi
     renderPlantUMLDiagrams();
   }, [feed, colorMode]);
 
+  useEffect(() => {
+    try { localStorage.setItem("article_font_scale", String(fontScale)); } catch {}
+  }, [fontScale]);
+
+  useEffect(() => {
+    if (!feed) {
+      setReadProgress(0);
+      return;
+    }
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      const pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      setReadProgress(pct * 100);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [feed]);
+
   // 估算阅读时长（CJK 按字数 /300，西文按词数 /200），纯展示用
   const readingMinutes = feed
     ? Math.max(1, Math.round((feed.content.match(/[一-鿿]/g) || []).length / 300 +
@@ -229,8 +269,28 @@ export function FeedPage({ id, clean }: { id: string, clean: (id: string) => voi
     ? `${document.location.origin}${feed.alias ? `/${encodeURIComponent(feed.alias)}` : `/feed/${feed.id}`}`
     : document.URL;
 
+  const changeFontScale = (dir: 1 | -1) => {
+    setFontScale(prev => {
+      const idx = FONT_SCALES.indexOf(prev);
+      const nextIdx = Math.min(FONT_SCALES.length - 1, Math.max(0, idx + dir));
+      return FONT_SCALES[nextIdx];
+    });
+  };
+
+  const copyArticleLink = () => {
+    navigator.clipboard?.writeText(canonicalUrl).then(() => {
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 1500);
+    }).catch(() => {});
+  };
+
   return (
     <Waiting for={feed || error}>
+      {feed && !error && (
+        <div className="fixed left-0 top-0 z-[60] h-[2px] w-full pointer-events-none" aria-hidden="true">
+          <div className="h-full bg-[var(--primary)]" style={{ width: `${readProgress}%` }} />
+        </div>
+      )}
       {feed && (
         <Helmet>
           <title>{`${feed.title ?? "Unnamed"} - ${process.env.NAME}`}</title>
@@ -335,7 +395,23 @@ export function FeedPage({ id, clean }: { id: string, clean: (id: string) => voi
                       <div className="flex-1 w-0" />
                     </div>
                   </div>
-                  <div className="pt-2">
+                  <div className="flex flex-col items-end gap-2 pt-2">
+                    <div className="flex gap-1.5">
+                      <button type="button"
+                        aria-label={t("article.font_smaller")} title={t("article.font_smaller")}
+                        onClick={() => changeFontScale(-1)} disabled={fontScale <= FONT_SCALES[0]}
+                        className="flex items-center justify-center px-2.5 py-1 bg-secondary bg-button rounded-full transition text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed">A−</button>
+                      <button type="button"
+                        aria-label={t("article.font_larger")} title={t("article.font_larger")}
+                        onClick={() => changeFontScale(1)} disabled={fontScale >= FONT_SCALES[FONT_SCALES.length - 1]}
+                        className="flex items-center justify-center px-2.5 py-1 bg-secondary bg-button rounded-full transition text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed">A+</button>
+                      <button type="button"
+                        aria-label={t("article.copy_link")} title={linkCopied ? t("article.link_copied") : t("article.copy_link")}
+                        onClick={copyArticleLink}
+                        className="flex items-center justify-center px-2.5 py-1 bg-secondary bg-button rounded-full transition">
+                        <i className={linkCopied ? "ri-check-line text-theme" : "ri-link"} />
+                      </button>
+                    </div>
                     {profile?.permission && (
                       <div className="flex gap-2">
                         <button
@@ -382,7 +458,7 @@ export function FeedPage({ id, clean }: { id: string, clean: (id: string) => voi
                     </p>
                   </div>
                 )}
-                <div ref={contentRef}>
+                <div ref={contentRef} className="article-zoom" style={{ "--article-scale": fontScale } as CSSProperties}>
                   <Markdown content={feed.content} />
                 </div>
                 <div className="mt-6 flex flex-col gap-2">
